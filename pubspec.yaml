@@ -60,12 +60,20 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/Atlases/
     - assets/character/
     - assets/control/
     - assets/items/
     - assets/logo/
-    - assets/map/
     - assets/audio/
+    - assets/Sprites/
+    - assets/Sprites/Arcane/
+    - assets/Sprites/Dungeon/
+    - assets/Sprites/Floors/
+    - assets/Sprites/Furniture/
+    - assets/Sprites/Interior Props/
+    - assets/Sprites/Walls/
+    - assets/Tiled/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

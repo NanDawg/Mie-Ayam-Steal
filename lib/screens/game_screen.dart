@@ -37,7 +37,14 @@ class _GameScreenState extends State<GameScreen> {
         fit: StackFit.expand,
         children: [
           GameWidget(game: game),
-          Positioned(left: 12, top: 10, child: _Minimap(game: game)),
+          Positioned(
+            left: 12,
+            top: 10,
+            child: ValueListenableBuilder<int>(
+              valueListenable: game.hudRevision,
+              builder: (context, revision, child) => _Minimap(game: game),
+            ),
+          ),
           Positioned(right: 12, top: 10, child: _Checklist(game: game)),
           Positioned(
             top: 10,
@@ -61,19 +68,29 @@ class _GameScreenState extends State<GameScreen> {
                 game.axisY = y;
               },
             ),
-          if (game.toastTime > 0 && game.toast != null)
-            Positioned(
-              bottom: 25,
-              left: 0,
-              right: 0,
-              child: Center(child: _Toast(game.toast!)),
-            ),
-          if (game.items.length == 6 && !game.cooked)
-            Positioned(
-              bottom: 18,
-              right: 18,
-              child: _KitchenHint(blink: game.blink),
-            ),
+          ValueListenableBuilder<double>(
+            valueListenable: game.toastSignal,
+            builder: (context, seconds, child) =>
+                seconds > 0 && game.toast != null
+                ? Positioned(
+                    bottom: 25,
+                    left: 0,
+                    right: 0,
+                    child: Center(child: _Toast(game.toast!)),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          ValueListenableBuilder<int>(
+            valueListenable: game.hudRevision,
+            builder: (context, revision, child) =>
+                game.items.length == 6 && !game.cooked
+                ? Positioned(
+                    bottom: 18,
+                    right: 18,
+                    child: _KitchenHint(blink: game.blink),
+                  )
+                : const SizedBox.shrink(),
+          ),
           if (paused)
             _PauseOverlay(
               musicOn: widget.musicOn,
@@ -102,8 +119,10 @@ class _Joystick extends StatefulWidget {
 
 class _JoystickState extends State<_Joystick> {
   Offset knob = Offset.zero;
+  static const _center = Offset(60, 60);
+
   void _update(Offset local) {
-    final delta = local - const Offset(60, 60);
+    final delta = local - _center;
     final d = math.sqrt(delta.dx * delta.dx + delta.dy * delta.dy);
     final limited = d > 36 ? delta * (36 / d) : delta;
     setState(() => knob = limited);
@@ -127,22 +146,23 @@ class _JoystickState extends State<_Joystick> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            Image.asset(
-              'assets/control/control.png',
-              width: 120,
-              height: 120,
-              fit: BoxFit.contain,
+            ClipRect(
+              child: SizedBox(
+                width: 120,
+                height: 120,
+                child: Image.asset(
+                  'assets/control/control.png',
+                  width: 152,
+                  height: 152,
+                  fit: BoxFit.cover,
+                ),
+              ),
             ),
             Transform.translate(
               offset: knob,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: const Color(0xff794a30),
-                  border: Border.all(color: const Color(0xffffe5ad), width: 3),
-                  borderRadius: BorderRadius.circular(4),
-                ),
+              child: CustomPaint(
+                size: const Size.square(32),
+                painter: _PixelKnobPainter(),
               ),
             ),
           ],
@@ -152,6 +172,44 @@ class _JoystickState extends State<_Joystick> {
   );
 }
 
+class _PixelKnobPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const block = 2.5;
+    const rows = <String>[
+      '...11111...',
+      '..12222221..',
+      '.1223333321.',
+      '122333333321',
+      '122333333321',
+      '122333333321',
+      '122333333321',
+      '122333333321',
+      '.1223333321.',
+      '..12222221..',
+      '...11111...',
+    ];
+    const colors = {
+      '1': Color(0xff424750),
+      '2': Color(0xff9ca4ad),
+      '3': Color(0xffd7dce0),
+    };
+    for (var y = 0; y < rows.length; y++) {
+      for (var x = 0; x < rows[y].length; x++) {
+        final color = colors[rows[y][x]];
+        if (color == null) continue;
+        canvas.drawRect(
+          Rect.fromLTWH(x * block, y * block, block, block),
+          Paint()..color = color,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PixelKnobPainter oldDelegate) => false;
+}
+
 class _Minimap extends StatelessWidget {
   const _Minimap({required this.game});
   final RoomGame game;
@@ -159,12 +217,12 @@ class _Minimap extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(7),
     decoration: BoxDecoration(
-      color: const Color(0xee4c3021),
+      color: const Color(0xee3b2314),
       border: Border.all(color: const Color(0xffffdfaa), width: 2),
     ),
     child: SizedBox(
-      width: 162,
-      height: 52,
+      width: 178,
+      height: 66,
       child: CustomPaint(painter: _MiniPainter(game)),
     ),
   );
@@ -176,41 +234,66 @@ class _MiniPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint();
+    const colors = [
+      Color(0xffe6c29f),
+      Color(0xffc86d51),
+      Color(0xffc86d51),
+      Color(0xffc86d51),
+      Color(0xffe6c29f),
+      Color(0xffe6c29f),
+      Color(0xffe6c29f),
+      Color(0xffe6c29f),
+      Color(0xffe6c29f),
+      Color(0xfff2b84b),
+    ];
     for (var i = 0; i < 10; i++) {
       final row = i ~/ 5, col = i % 5;
-      final r = Rect.fromLTWH(col * 31.0, row * 25.0, 27, 21);
-      p.color = i == 9
-          ? (game.items.length == 6 && (game.blink % 1 < .5)
-                ? const Color(0xffffcc55)
-                : const Color(0xffbd8651))
-          : const Color(0xffd9b77e);
+      final r = Rect.fromLTWH(2 + col * 35.0, 2 + row * 32.0, 30, 24);
+      p.color = i == 9 && game.items.length == 6 && game.blink % 1 < .5
+          ? const Color(0xfff2b84b)
+          : (i >= 1 && i <= 3 && !game.openDoors.contains(i - 1)
+                ? const Color(0xffc86d51)
+                : colors[i]);
       canvas.drawRect(r, p);
-      p.color = const Color(0xff513522);
+      p.color = const Color(0xff3b2314);
       canvas.drawRect(
         r,
         p
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5,
       );
-      if (i >= 3 && i <= 5 && !game.openDoors.contains(i - 3)) {
-        p.color = const Color(0xffa94632);
-        p.style = PaintingStyle.fill;
-        canvas.drawRect(Rect.fromLTWH(r.right - 3, r.center.dy - 3, 4, 6), p);
-      }
     }
-    p.color = const Color(0xfffcf0d0);
-    p.style = PaintingStyle.fill;
-    for (final i in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-      final col = i % 5, row = i ~/ 5;
-      canvas.drawRect(Rect.fromLTWH(col * 31.0 + 27, row * 25.0 + 9, 5, 5), p);
+    // Hall connects the two room banks, and short entries mark each room door.
+    p
+      ..style = PaintingStyle.fill
+      ..color = const Color(0xffe6c29f);
+    canvas.drawRect(const Rect.fromLTWH(3, 28, 171, 6), p);
+    for (var col = 0; col < 5; col++) {
+      canvas.drawRect(Rect.fromLTWH(15 + col * 35.0, 26, 4, 6), p);
+      canvas.drawRect(Rect.fromLTWH(15 + col * 35.0, 28, 4, 5), p);
     }
-    p.color = const Color(0xffa73528);
-    final px = (game.playerX / RoomGame.worldW * size.width)
-        .clamp(1, size.width - 3)
-        .toDouble();
-    final py = (game.playerY / RoomGame.worldH * size.height)
-        .clamp(1, size.height - 3)
-        .toDouble();
+    p.color = const Color(0xff47e25b);
+    final col =
+        ((game.playerX - RoomGame.roomStartX) /
+                (RoomGame.roomW + RoomGame.roomGapX))
+            .floor()
+            .clamp(0, 4);
+    final row = game.playerY < 136
+        ? 0
+        : (game.playerY >= 200 && game.playerY < 328 ? 1 : -1);
+    final px = row < 0
+        ? (game.playerX / RoomGame.worldW * size.width)
+              .clamp(2, size.width - 5)
+              .toDouble()
+        : (2 + col * 35 + 12).toDouble();
+    final py = row < 0 ? 32.0 : (2 + row * 32 + 9).toDouble();
+    canvas.drawRect(
+      Rect.fromLTWH(px - 1, py - 1, 7, 7),
+      Paint()
+        ..color = const Color(0xfff8f4e8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
     canvas.drawRect(Rect.fromLTWH(px, py, 5, 5), p);
   }
 
@@ -222,64 +305,74 @@ class _Checklist extends StatelessWidget {
   const _Checklist({required this.game});
   final RoomGame game;
   static const names = ['Sumpit', 'Mangkuk', 'Mie', 'Ayam', 'Sayur', 'Bumbu'];
-  static const mapItems = [0, 3, 4, 5, 1, 2];
+  static const mapItems = [0, 1, 2, 3, 4, 5];
   @override
-  Widget build(BuildContext context) => Container(
-    width: 172,
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-    decoration: BoxDecoration(
-      color: const Color(0xee4c3021),
-      border: Border.all(color: const Color(0xffffdfaa), width: 2),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text(
-          'BAHAN',
-          style: TextStyle(
-            color: Color(0xffffe7b6),
-            fontSize: 10,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        for (var j = 0; j < names.length; j++)
-          SizedBox(
-            height: 19,
-            child: Row(
-              children: [
-                AssetIcon(
-                  'assets/items/item_${[1, 2, 3, 4, 5, 6][j]}.png',
-                  size: 16,
-                ),
-                const SizedBox(width: 3),
-                Icon(
-                  game.items.contains(mapItems[j])
-                      ? Icons.check_box
-                      : Icons.check_box_outline_blank,
-                  size: 13,
-                  color: const Color(0xffffd075),
-                ),
-                const SizedBox(width: 3),
-                Text(
-                  names[j],
-                  style: const TextStyle(color: Colors.white, fontSize: 10),
-                ),
-                const Spacer(),
-                if (j >= 1 && j <= 3 && !game.openDoors.contains(j - 1))
-                  const Icon(Icons.lock, size: 12, color: Color(0xffffcf66)),
-              ],
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: game.hudRevision,
+    builder: (context, revision, child) => Container(
+      width: 172,
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xee3b2314),
+        border: Border.all(color: const Color(0xffffdfaa), width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'BAHAN',
+            style: TextStyle(
+              color: Color(0xffffe7b6),
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
             ),
           ),
-        if (game.keys.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text(
-              'Kunci: ${game.keys.map((k) => ['Mangkuk', 'Mie', 'Ayam'][k]).join(', ')}',
-              style: const TextStyle(color: Color(0xffffdf9d), fontSize: 9),
+          for (var j = 0; j < names.length; j++)
+            SizedBox(
+              height: 19,
+              child: Row(
+                children: [
+                  AssetIcon(
+                    'assets/items/item_${[1, 2, 3, 4, 5, 6][j]}.png',
+                    size: 16,
+                  ),
+                  const SizedBox(width: 3),
+                  Icon(
+                    game.items.contains(mapItems[j])
+                        ? Icons.check_box
+                        : Icons.check_box_outline_blank,
+                    size: 13,
+                    color: const Color(0xffffd075),
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    names[j],
+                    style: const TextStyle(color: Colors.white, fontSize: 10),
+                  ),
+                  const Spacer(),
+                  if (j >= 1 && j <= 3 && !game.openDoors.contains(j - 1))
+                    const Icon(Icons.lock, size: 12, color: Color(0xffffcf66)),
+                ],
+              ),
             ),
-          ),
-      ],
+          if (game.keys.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Wrap(
+                spacing: 4,
+                children: game.keys
+                    .map(
+                      (key) => AssetIcon(
+                        'assets/items/key_${key + 1}.png',
+                        size: 18,
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }
