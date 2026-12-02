@@ -36,69 +36,86 @@ class _MenuScreenState extends State<MenuScreen> {
           }
         },
         child: Stack(
-        fit: StackFit.expand,
-        children: [
-          const _MenuBackdrop(),
-          SafeArea(
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SizedBox(
-                  width: 960,
-                  height: 600,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(40, 28, 40, 68),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const SizedBox(height: 12),
-                        const _BrandHeader(),
-                        const SizedBox(height: 22),
-                        const _ElegantDivider(width: 470),
-                        const SizedBox(height: 28),
-                        _ModernMenuButton(
-                          label: 'PLAY',
-                          icon: Icons.play_arrow_rounded,
-                          primary: true,
-                          selected: _selected == 0,
-                          onActivate: () => setState(() => _selected = 0),
-                          onPressed: () {
-                            _click();
-                            widget.onPlay();
-                          },
+          fit: StackFit.expand,
+          children: [
+            const _MenuBackdrop(),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final availableWidth = constraints.maxWidth * .94;
+                  final availableHeight = constraints.maxHeight * .92;
+                  final scale = math.min(
+                    availableWidth / 960,
+                    availableHeight / 600,
+                  );
+                  return Center(
+                    child: SizedBox(
+                      width: 960 * scale,
+                      height: 600 * scale,
+                      child: FittedBox(
+                        fit: BoxFit.fill,
+                        child: SizedBox(
+                          width: 960,
+                          height: 600,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(40, 28, 40, 68),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                const SizedBox(height: 12),
+                                const _BrandHeader(),
+                                const SizedBox(height: 22),
+                                const _ElegantDivider(width: 470),
+                                const SizedBox(height: 28),
+                                _ModernMenuButton(
+                                  label: 'PLAY',
+                                  icon: Icons.play_arrow_rounded,
+                                  primary: true,
+                                  selected: _selected == 0,
+                                  onActivate: () =>
+                                      setState(() => _selected = 0),
+                                  onPressed: () {
+                                    _click();
+                                    widget.onPlay();
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                                _ModernMenuButton(
+                                  label: 'SETTINGS',
+                                  icon: Icons.tune_rounded,
+                                  selected: _selected == 1,
+                                  onActivate: () =>
+                                      setState(() => _selected = 1),
+                                  onPressed: () {
+                                    _click();
+                                    _showSettings(context);
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                                _ModernMenuButton(
+                                  label: 'CREDITS',
+                                  icon: Icons.info_outline_rounded,
+                                  selected: _selected == 2,
+                                  onActivate: () =>
+                                      setState(() => _selected = 2),
+                                  onPressed: () {
+                                    _click();
+                                    _showCredits(context);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 14),
-                        _ModernMenuButton(
-                          label: 'SETTINGS',
-                          icon: Icons.tune_rounded,
-                          selected: _selected == 1,
-                          onActivate: () => setState(() => _selected = 1),
-                          onPressed: () {
-                            _click();
-                            _showSettings(context);
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        _ModernMenuButton(
-                          label: 'CREDITS',
-                          icon: Icons.info_outline_rounded,
-                          selected: _selected == 2,
-                          onActivate: () => setState(() => _selected = 2),
-                          onPressed: () {
-                            _click();
-                            _showCredits(context);
-                          },
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
-          ),
-          const Positioned(left: 20, bottom: 20, child: _TeamBadge()),
-          const Positioned(right: 22, bottom: 24, child: _VersionBadge()),
-        ],
+            const Positioned(left: 20, bottom: 20, child: _TeamBadge()),
+            const Positioned(right: 22, bottom: 24, child: _VersionBadge()),
+          ],
         ),
       ),
     );
