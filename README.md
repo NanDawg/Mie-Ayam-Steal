@@ -1,3 +1,10 @@
-TUGAS GAME PAK IMAM
+# Mie Ayam Steal
 
-<img width="300" height="169" alt="DogMattGIF" src="https://github.com/user-attachments/assets/fec3434c-51e5-43a7-af2b-7f3d9ce3e75e" />
+Game eksplorasi pixel-art dari **5 GameDev**. Jelajahi ruangan, kumpulkan
+bahan, buka pintu, dan masak mie ayam.
+
+[![Download APK](https://img.shields.io/badge/Download-Android%20APK-f2b84b?style=for-the-badge&logo=android&logoColor=24150e)](https://github.com/NanDawg/Mie-Ayam-Steal/releases/latest/download/Mie-Ayam-Steal.apk)
+
+## Download
+
+[Download Mie Ayam Steal untuk Android](https://github.com/NanDawg/Mie-Ayam-Steal/releases/latest/download/Mie-Ayam-Steal.apk)
