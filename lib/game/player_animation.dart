@@ -122,6 +122,8 @@ class PlayerAnimation {
       ),
     );
     _floodFillWhite(pixels, source.width, source.height);
+    _edgeDefringe(pixels, source.width, source.height);
+    _edgeDefringe(pixels, source.width, source.height);
 
     final completer = Completer<ui.Image>();
     ui.decodeImageFromPixels(
@@ -137,7 +139,8 @@ class PlayerAnimation {
     return clean;
   }
 
-  /// Turns every white pixel connected to the image border transparent.
+  /// Turns every bright, low-saturation pixel connected to the image border
+  /// transparent while preserving enclosed whites such as eyes and shoes.
   static void _floodFillWhite(Uint8List pixels, int width, int height) {
     final stack = <int>[];
 
@@ -145,7 +148,12 @@ class PlayerAnimation {
       if (x < 0 || y < 0 || x >= width || y >= height) return;
       final i = (y * width + x) * 4;
       if (pixels[i + 3] == 0) return;
-      if (pixels[i] > 235 && pixels[i + 1] > 235 && pixels[i + 2] > 235) {
+      final r = pixels[i];
+      final g = pixels[i + 1];
+      final b = pixels[i + 2];
+      final maxChannel = math.max(r, math.max(g, b));
+      final minChannel = math.min(r, math.min(g, b));
+      if (r > 205 && g > 205 && b > 205 && maxChannel - minChannel < 35) {
         pixels[i + 3] = 0;
         stack.add(y * width + x);
       }
@@ -168,6 +176,48 @@ class PlayerAnimation {
       enqueueIfWhite(x + 1, y);
       enqueueIfWhite(x, y - 1);
       enqueueIfWhite(x, y + 1);
+    }
+  }
+
+  /// Removes pale anti-aliased fringe pixels immediately outside the body.
+  /// Two passes allow transparency to propagate one pixel farther without
+  /// removing enclosed white details that are not adjacent to the outside.
+  static void _edgeDefringe(Uint8List pixels, int width, int height) {
+    final remove = <int>[];
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final index = (y * width + x) * 4;
+        if (pixels[index + 3] == 0) continue;
+        var touchesTransparent = false;
+        for (var dy = -1; dy <= 1 && !touchesTransparent; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            if (dx == 0 && dy == 0) continue;
+            final nx = x + dx;
+            final ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
+              touchesTransparent = true;
+              break;
+            }
+            final neighbor = (ny * width + nx) * 4;
+            if (pixels[neighbor + 3] == 0) {
+              touchesTransparent = true;
+              break;
+            }
+          }
+        }
+        if (!touchesTransparent) continue;
+        final r = pixels[index];
+        final g = pixels[index + 1];
+        final b = pixels[index + 2];
+        final maxChannel = math.max(r, math.max(g, b));
+        final minChannel = math.min(r, math.min(g, b));
+        if ((r + g + b) / 3 > 165 && maxChannel - minChannel < 45) {
+          remove.add(index + 3);
+        }
+      }
+    }
+    for (final alphaIndex in remove) {
+      pixels[alphaIndex] = 0;
     }
   }
 }

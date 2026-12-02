@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,15 @@ class _MenuScreenState extends State<MenuScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
+      body: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) {
+          if (widget.settings.isBgmEnabled &&
+              !AudioService.instance.isMusicPlaying) {
+            unawaited(AudioService.instance.playMenuMusic());
+          }
+        },
+        child: Stack(
         fit: StackFit.expand,
         children: [
           const _MenuBackdrop(),
@@ -90,6 +99,7 @@ class _MenuScreenState extends State<MenuScreen> {
           const Positioned(left: 20, bottom: 20, child: _TeamBadge()),
           const Positioned(right: 22, bottom: 24, child: _VersionBadge()),
         ],
+        ),
       ),
     );
   }

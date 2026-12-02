@@ -107,18 +107,6 @@ class RoomGame extends FlameGame {
     Rect.fromLTWH(14 * tileSize - doorW / 2, 19 * tileSize, doorW, innerWall),
   ];
 
-  static const _roomNames = [
-    'Sumpit',
-    'Mangkuk',
-    'Mie',
-    'Ayam',
-    'Dapur Utama',
-    'Sayur',
-    'Bumbu',
-    'Loker',
-    'Kasir',
-    'Gudang',
-  ];
   static const _itemNames = [
     'Sumpit',
     'Mangkuk',
@@ -1196,31 +1184,6 @@ class RoomGame extends FlameGame {
     _drawBackdropDecor(canvas, p);
     _drawFurnitureLayer(canvas, false);
 
-    _labelCentered(
-      canvas,
-      'Aula Tengah',
-      _hubRects.last.center.dx,
-      _hubRects.last.top + 12,
-      12,
-      const Color(0xfffff3d6),
-    );
-    for (var room = 0; room < 10; room++) {
-      final rect = _roomRect(room);
-      final labelY = room == 4
-          ? rect.top + 44
-          : room < 4
-          ? rect.top + 18
-          : rect.top + 60;
-      final labelX = room == 4 ? rect.left + 120 : rect.center.dx;
-      _labelCentered(
-        canvas,
-        _roomNames[room],
-        labelX,
-        labelY,
-        12,
-        const Color(0xfffff3d6),
-      );
-    }
   }
 
   void _drawFloor(
@@ -1740,26 +1703,4 @@ class RoomGame extends FlameGame {
     );
   }
 
-  void _labelCentered(
-    Canvas canvas,
-    String text,
-    double centerX,
-    double top,
-    double size,
-    Color color,
-  ) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: color,
-          fontSize: size,
-          fontWeight: FontWeight.bold,
-          shadows: const [Shadow(color: Color(0xff241610), blurRadius: 3)],
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    painter.paint(canvas, Offset(centerX - painter.width / 2, top));
-  }
 }

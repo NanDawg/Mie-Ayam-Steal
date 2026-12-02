@@ -15,6 +15,8 @@ class AudioService {
   double _bgmVolume = 0.8;
   double _sfxVolume = 0.9;
 
+  bool get isMusicPlaying => _music.state == PlayerState.playing;
+
   Future<void> playMenuMusic() async {
     _desiredTrack = _menuTrack;
     await _syncMusic();
@@ -57,9 +59,14 @@ class AudioService {
       await _music.stop();
       return;
     }
-    await _music.setReleaseMode(ReleaseMode.loop);
-    await _music.setVolume(_bgmVolume);
-    await _music.play(AssetSource(track));
+    try {
+      await _music.stop();
+      await _music.setReleaseMode(ReleaseMode.loop);
+      await _music.setVolume(_bgmVolume);
+      await _music.play(AssetSource(track));
+    } catch (_) {
+      // Browsers can reject autoplay until the first user interaction.
+    }
   }
 
   Future<void> play(String file) async {

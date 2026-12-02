@@ -73,7 +73,10 @@ class _AppShellState extends State<AppShell> {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 450),
       child: switch (_page) {
-        AppPage.splash => _Splash(key: const ValueKey('splash')),
+        AppPage.splash => _Splash(
+          key: const ValueKey('splash'),
+          settings: settings,
+        ),
         AppPage.menu => MenuScreen(
           key: const ValueKey('menu'),
           settings: settings,
@@ -92,7 +95,9 @@ class _AppShellState extends State<AppShell> {
 }
 
 class _Splash extends StatefulWidget {
-  const _Splash({super.key});
+  const _Splash({super.key, required this.settings});
+
+  final GameSettingsController settings;
 
   @override
   State<_Splash> createState() => _SplashState();
@@ -130,11 +135,19 @@ class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final t = _controller.value;
-          return Stack(
+      body: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) {
+          if (widget.settings.isBgmEnabled &&
+              !AudioService.instance.isMusicPlaying) {
+            unawaited(AudioService.instance.playMenuMusic());
+          }
+        },
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = _controller.value;
+            return Stack(
             fit: StackFit.expand,
             children: [
               const CustomPaint(painter: _SplashBackdropPainter()),
@@ -214,8 +227,9 @@ class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
                 ),
               ),
             ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
